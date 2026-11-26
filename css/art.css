@@ -495,3 +495,119 @@
   #doorSlab { will-change: auto; }
   .portrait__frame.is-toppled::after { animation: none; opacity: .35; }
 }
+
+/* ---------- 12. 房间：七个凹槽 + 漂浮的字母 ---------- */
+.door-over { overflow: auto; padding: 48px 0; }
+
+.room {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+
+.room__slots { display: flex; gap: 9px; }
+
+.room__slot {
+  width: 38px; height: 46px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px dashed rgba(214, 179, 106, .42);
+  border-radius: 2px;
+  background: rgba(237, 228, 208, .03);
+  transition: border-color .3s var(--ease), background .3s var(--ease), box-shadow .3s;
+}
+
+.room__slot.is-filled {
+  border-style: solid;
+  border-color: rgba(214, 179, 106, .8);
+  background: rgba(237, 228, 208, .05);
+}
+
+.room__slot .room__tile {
+  width: 100%; height: 100%;
+  border: 0; border-radius: 0;
+  box-shadow: none;
+}
+
+.room__field {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 470px;
+  min-height: 96px;
+}
+
+.room__tile {
+  width: 38px; height: 46px;
+  border: 1px solid rgba(214, 179, 106, .45);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f4e9d3 0%, #e4d6b8 100%);
+  color: #241a11;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  letter-spacing: .04em;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 250, 238, .6);
+  animation: roomFloat var(--dur, 3s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+.room__tile:hover { transform: translateY(-2px) scale(1.04); }
+
+.room__tile.is-placed {
+  animation: none;
+  transform: none;
+}
+
+@keyframes roomFloat {
+  from { transform: translate(0, 0) rotate(var(--r, 0deg)); }
+  to   { transform: translate(var(--dx, 3px), var(--dy, -7px)) rotate(calc(var(--r, 0deg) + 2.5deg)); }
+}
+
+.room__hint {
+  max-width: 30rem;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.9;
+  letter-spacing: .06em;
+  color: rgba(237, 228, 208, .62);
+  transition: color .4s var(--ease);
+}
+
+.room.is-wrong .room__slots { animation: roomShake .5s ease; }
+
+@keyframes roomShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.room.is-open .room__slot {
+  border-color: rgba(214, 179, 106, 1);
+  border-style: solid;
+  background: rgba(214, 179, 106, .16);
+  box-shadow: 0 0 20px rgba(214, 179, 106, .3);
+}
+
+.room.is-open .room__tile {
+  background: linear-gradient(180deg, #f8ebc9 0%, #e0c186 100%);
+  color: #1d1408;
+}
+
+.room.is-open .room__field { opacity: .3; }
+.room.is-open .room__hint { color: var(--brass-light); }
+
+@media (max-width: 560px) {
+  .room__slot, .room__tile { width: 32px; height: 40px; font-size: 15px; }
+  .room__field { max-width: 330px; gap: 8px; }
+  .room__slots { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room__tile { animation: none; }
+  .room.is-wrong .room__slots { animation: none; }
+}

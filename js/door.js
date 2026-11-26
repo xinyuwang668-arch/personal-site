@@ -1,5 +1,6 @@
 /* 关于那块插画里的门：可以推倒，也可以走进去
-   结构依赖 index.html 里的 .portrait__frame > svg > #doorSlab（拱门那一坨） */
+   结构依赖 index.html 里的 .portrait__frame > svg > #doorSlab（拱门那一坨）
+   房间里有七个凹槽和十四块漂浮的字母，摆对了门才会开。 */
 (function () {
   'use strict';
 
@@ -8,7 +9,6 @@
   if (!frame || !slab) return;
 
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var PIVOT = '300 780';          // 门底中轴（和 viewBox 一致）
   var MAX = 86;                   // 完全躺平的角度
   var angle = 0;
   var raf = 0;
@@ -29,7 +29,6 @@
     var sc = 1 - 0.55 * k;
     /* 倒下时抬一点：门躺平后厚度是 300*sc，底边正好落在画框里的地面上 */
     var lift = 54 * k;
-    /* CSS 变换：先缩放、再旋转（原点 = 底边中点），最后整体上抬 */
     slab.style.transform =
       'translateY(' + (-lift).toFixed(1) + 'px) rotate(' + a.toFixed(2) + 'deg) ' +
       'scale(' + sc.toFixed(4) + ',' + (sc * (1 - 0.05 * k)).toFixed(4) + ')';
@@ -40,7 +39,7 @@
   }
 
   function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-  function easeOutBack(t) {          // 落下去时有一点回弹
+  function easeOutBack(t) {
     var c = 1.70158;
     return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
   }
@@ -88,6 +87,150 @@
     frame.classList.add('is-used');
   }
 
+  /* ---------- 房间里的字母 ---------- */
+  var WORD = 'ALPADER';
+  var HINTS = [
+    '门背后刻着七个凹槽。字母在旁边飘着，点一下就落进槽里。',
+    '字母有十四块，名字只有七个字母——先点飘着的，再点槽里的可以拿回来。',
+    '这是这间屋子的名字。门牌上那块 SINCE 2026，就在它下面。'
+  ];
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function buildRoom(host) {
+    var wrap = document.createElement('div');
+    wrap.className = 'room';
+
+    var slots = document.createElement('div');
+    slots.className = 'room__slots';
+    slots.setAttribute('role', 'group');
+    slots.setAttribute('aria-label', '七个凹槽');
+
+    var field = document.createElement('div');
+    field.className = 'room__field';
+    field.setAttribute('role', 'group');
+    field.setAttribute('aria-label', '漂浮的字母');
+
+    var hint = document.createElement('p');
+    hint.className = 'room__hint';
+    hint.setAttribute('aria-live', 'polite');
+    hint.textContent = HINTS[0];
+
+    var slotEls = [];
+    for (var s = 0; s < WORD.length; s++) {
+      var slot = document.createElement('div');
+      slot.className = 'room__slot';
+      slot.dataset.index = String(s);
+      slots.appendChild(slot);
+      slotEls.push(slot);
+    }
+
+    /* 两套 ALPADER：十四块 */
+    var letters = shuffle((WORD + WORD).split(''));
+    letters.forEach(function (ch, i) {
+      var tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'room__tile';
+      tile.dataset.ch = ch;
+      tile.textContent = ch;
+      tile.setAttribute('aria-label', '字母 ' + ch);
+      /* 每块飘的幅度、周期、倾斜都不一样，像浮在空气里 */
+      tile.style.setProperty('--dx', (Math.random() * 8 - 4).toFixed(1) + 'px');
+      tile.style.setProperty('--dy', (-4 - Math.random() * 7).toFixed(1) + 'px');
+      tile.style.setProperty('--r', (Math.random() * 8 - 4).toFixed(1) + 'deg');
+      tile.style.setProperty('--dur', (2.6 + Math.random() * 2.4).toFixed(2) + 's');
+      tile.style.setProperty('--delay', (-Math.random() * 3).toFixed(2) + 's');
+      tile.addEventListener('click', function () { placeTile(tile); });
+      field.appendChild(tile);
+    });
+
+    wrap.appendChild(slots);
+    wrap.appendChild(field);
+    wrap.appendChild(hint);
+    host.appendChild(wrap);
+
+    var state = { tries: 0, open: false, slotEls: slotEls, field: field, hint: hint, wrap: wrap };
+
+    slotEls.forEach(function (slot) {
+      slot.addEventListener('click', function () {
+        if (state.open) return;
+        var tile = slot.querySelector('.room__tile');
+        if (tile) takeBack(tile, state);
+      });
+    });
+
+    return state;
+  }
+
+  function placeTile(tile, state) {
+    var st = state || currentRoom;
+    if (!st || st.open) return;
+    if (tile.parentElement !== st.field) return;      // 已经在槽里
+    var slot = null;
+    for (var i = 0; i < st.slotEls.length; i++) {
+      if (!st.slotEls[i].firstChild) { slot = st.slotEls[i]; break; }
+    }
+    if (!slot) return;
+    slot.appendChild(tile);
+    slot.classList.add('is-filled');
+    tile.classList.add('is-placed');
+    checkRoom(st);
+  }
+
+  function takeBack(tile, st) {
+    var slot = tile.parentElement;
+    if (slot && slot.classList.contains('room__slot')) {
+      slot.classList.remove('is-filled');
+    }
+    tile.classList.remove('is-placed');
+    st.field.appendChild(tile);
+  }
+
+  function readWord(st) {
+    return st.slotEls.map(function (s) {
+      var t = s.querySelector('.room__tile');
+      return t ? t.dataset.ch : '';
+    }).join('');
+  }
+
+  function checkRoom(st) {
+    var filled = st.slotEls.every(function (s) { return !!s.firstChild; });
+    if (!filled) {
+      document.documentElement.dataset.room = 'filling';
+      return;
+    }
+    if (readWord(st) === WORD) {
+      st.open = true;
+      st.wrap.classList.add('is-open');
+      st.hint.textContent = '门开了。灯亮了一点，桌子上那台机器终于编译完了一次。';
+      document.documentElement.dataset.room = 'open';
+      st.slotEls.forEach(function (s) {
+        var t = s.querySelector('.room__tile');
+        if (t) t.disabled = true;
+      });
+    } else {
+      st.tries += 1;
+      st.wrap.classList.add('is-wrong');
+      st.hint.textContent = HINTS[Math.min(st.tries, HINTS.length - 1)];
+      document.documentElement.dataset.room = 'wrong';
+      setTimeout(function () {
+        st.wrap.classList.remove('is-wrong');
+        st.slotEls.forEach(function (s) {
+          var t = s.querySelector('.room__tile');
+          if (t) takeBack(t, st);
+        });
+      }, 760);
+    }
+  }
+
+  var currentRoom = null;
+
   /* ---------- 走进去 ---------- */
   function doorCenter() {
     var r = frame.getBoundingClientRect();
@@ -105,11 +248,20 @@
         '<p class="door-over__kicker">ROOM 01 · 里面</p>' +
         '<p class="door-over__line">里面只有一间很小的房间。</p>' +
         '<p class="door-over__sub">一张桌子，一盏灯，一台还在编译的机器。<br>' +
-          '这里没有别的东西，你可以回去了。</p>' +
-        '<button class="door-over__back" type="button">退回去</button>' +
+          '门背后有人用铅笔刻了七个凹槽。</p>' +
       '</div>';
     document.body.appendChild(box);
-    box.querySelector('.door-over__back').addEventListener('click', closeDoor);
+
+    var inner = box.querySelector('.door-over__inner');
+    currentRoom = buildRoom(inner);
+
+    var back = document.createElement('button');
+    back.className = 'door-over__back';
+    back.type = 'button';
+    back.textContent = '退回去';
+    back.addEventListener('click', closeDoor);
+    inner.appendChild(back);
+
     box.addEventListener('click', function (e) { if (e.target === box) closeDoor(); });
     return box;
   }
@@ -126,7 +278,8 @@
     document.documentElement.classList.add('door-open');
     requestAnimationFrame(function () {
       overlay.classList.add('is-open');
-      overlay.querySelector('.door-over__back').focus();
+      var back = overlay.querySelector('.door-over__back');
+      if (back) back.focus();
     });
   }
 
