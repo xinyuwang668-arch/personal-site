@@ -611,3 +611,66 @@
   .room__tile { animation: none; }
   .room.is-wrong .room__slots { animation: none; }
 }
+
+/* ---------- 13. 合拢 → 推近 → 第三扇门 ---------- */
+.door-over__inner {
+  transform-origin: var(--zx, 50%) var(--zy, 46%);
+  transition: transform .95s cubic-bezier(.62, 0, .22, 1), opacity .72s ease;
+}
+
+.door-over.is-zooming .door-over__inner {
+  transform: scale(2.55);
+  opacity: 0;
+}
+
+.door-over__stage { transition: opacity .4s var(--ease); }
+
+.room__slots { transition: gap .5s var(--ease); }
+
+/* 七张牌贴到一起，像一副合起来的牌 */
+.room.is-closed .room__slots { gap: 0; }
+.room.is-closed .room__slot {
+  border-radius: 0;
+  transition-delay: calc(var(--i, 0) * 34ms);
+}
+.room.is-closed .room__slot:first-child { border-radius: 3px 0 0 3px; }
+.room.is-closed .room__slot:last-child { border-radius: 0 3px 3px 0; }
+.room.is-closed .room__slot .room__tile { border-radius: 0; }
+
+.third__arch {
+  display: block;
+  width: 208px;
+  height: auto;
+  margin: 0 auto 26px;
+  color: var(--brass);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  opacity: .72;
+  filter: drop-shadow(0 0 18px rgba(214, 179, 106, .18));
+}
+
+.third__outer { stroke-width: 1.2; opacity: .8; }
+.third__inner { stroke-width: .9; opacity: .38; }
+.third__eye { stroke-width: 1; opacity: .5; }
+.third__slit { stroke-width: 2.4; opacity: .8; stroke-linecap: round; }
+.third__floor { stroke-width: 1; opacity: .45; stroke-dasharray: 2 6; }
+
+.door-over__stage[data-stage="third"] {
+  animation: thirdIn .95s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes thirdIn {
+  from { opacity: 0; transform: scale(1.3) translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+  .third__arch { width: 132px; margin-bottom: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-over__inner { transition: none; }
+  .door-over__stage[data-stage="third"] { animation: none; }
+  .room__slots { transition: none; }
+}
