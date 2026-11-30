@@ -762,3 +762,249 @@
 }
 
 @media print { .wxi-sound-btn { display: none; } }
+
+/* ---------- 16. ROOM 02：把门转正 ---------- */
+.right__arch {
+  display: block;
+  width: 216px;
+  height: auto;
+  margin: 0 auto 22px;
+  color: var(--brass);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  overflow: visible;
+}
+.right__arch:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 6px; }
+.right__arch.is-drag { cursor: grabbing; }
+
+.right__flip {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(var(--a, 180deg));
+  transition: transform .06s linear;
+}
+
+.right__arch .third__slit {
+  stroke: rgba(255, 236, 190, var(--glow, .2));
+  stroke-width: 5;
+  filter: drop-shadow(0 0 calc(var(--glow, .2) * 14px) rgba(214, 179, 106, .7));
+}
+
+.right__floor { stroke-width: 1; opacity: .3; stroke-dasharray: 2 6; }
+
+.door-over__stage[data-stage="room2"] .door-over__line { color: var(--paper); }
+
+.door-over__stage[data-stage="room2"].is-near .right__floor {
+  opacity: .8;
+  stroke: var(--brass-light);
+}
+
+.door-over__stage[data-stage="room2"].is-shake { animation: doorNudge .42s ease; }
+
+@keyframes doorNudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  60% { transform: translateX(5px); }
+}
+
+/* ---------- 17. 像素炸开 → 拼成 9×9 ---------- */
+.pix-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 340;
+  pointer-events: none;
+}
+
+.pix {
+  position: absolute;
+  background: linear-gradient(150deg, #d6b36a, #8d6a2c);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 224, .25);
+  transition: transform .42s cubic-bezier(.5, 0, .75, 0), opacity .3s ease;
+  will-change: transform, opacity;
+}
+
+.pix-layer.is-thick .pix { transform: scale(1.18); }
+
+.pix-layer.is-burst .pix {
+  transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.86);
+  transition: transform .5s cubic-bezier(.22, 1.4, .4, 1), opacity .4s ease;
+}
+
+.pix-layer.is-join .pix {
+  transform: translate(var(--jx, 0), var(--jy, 0)) scale(var(--js, .6));
+  transition: transform .62s cubic-bezier(.5, .05, .7, 1);
+}
+
+.pix-layer.is-gone .pix { opacity: 0; transition: opacity .34s ease; }
+
+/* ---------- 18. ROOM 04：数独 ---------- */
+.sud {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sud__board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: min(78vw, 342px);
+  aspect-ratio: 1;
+  border: 2px solid rgba(214, 179, 106, .8);
+  background: rgba(255, 250, 238, .035);
+}
+
+.sud__cell {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-right: 1px solid rgba(214, 179, 106, .2);
+  border-bottom: 1px solid rgba(214, 179, 106, .2);
+  background: transparent;
+  color: var(--paper);
+  font: 400 clamp(13px, 1.45vw, 17px)/1 Consolas, 'Courier New', monospace;
+  cursor: pointer;
+  padding: 0;
+  transition: background .18s ease, color .18s ease;
+}
+
+.sud__cell:nth-child(9n) { border-right: 0; }
+.sud__cell:nth-child(n+73) { border-bottom: 0; }
+.sud__cell.is-br { border-right: 2px solid rgba(214, 179, 106, .62); }
+.sud__cell.is-bb { border-bottom: 2px solid rgba(214, 179, 106, .62); }
+
+.sud__cell.is-given { color: rgba(237, 228, 208, .92); }
+.sud__cell.is-filled { color: var(--brass-light); }
+.sud__cell.is-sel { background: rgba(214, 179, 106, .22); }
+.sud__cell.is-bad { color: #e08a6a; background: rgba(156, 63, 42, .22); }
+.sud__cell.is-lit {
+  background: rgba(214, 179, 106, .52);
+  color: #10241d;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 200, .55);
+}
+.sud__cell:focus-visible { outline: 1px solid var(--brass-light); outline-offset: -2px; }
+
+.sud__pad {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 342px;
+}
+
+.sud__num {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(214, 179, 106, .35);
+  background: transparent;
+  color: var(--paper);
+  font: 400 14px/1 'Cormorant Garamond', Georgia, serif;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+.sud__num:hover { background: rgba(214, 179, 106, .18); border-color: var(--brass); }
+.sud__num--erase { width: 40px; }
+
+.sud__hint {
+  margin: 0;
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  color: rgba(237, 228, 208, .55);
+  text-align: center;
+}
+
+.sud__pass {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: thirdIn .6s cubic-bezier(.16, 1, .3, 1) both;
+}
+.sud__pass.is-shake { animation: doorNudge .42s ease; }
+
+.sud__passline {
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: .05em;
+  color: var(--brass-light);
+}
+
+.sud__passrow { display: flex; gap: 8px; }
+
+.sud__input {
+  width: 132px;
+  padding: 8px 10px;
+  border: 1px solid rgba(214, 179, 106, .55);
+  background: rgba(255, 250, 238, .06);
+  color: var(--paper);
+  font: 400 15px/1 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: .22em;
+  text-align: center;
+  border-radius: 3px;
+  outline: none;
+}
+.sud__input:focus { border-color: var(--brass-light); box-shadow: 0 0 0 2px rgba(214, 179, 106, .18); }
+
+.sud__go {
+  padding: 8px 16px;
+  border: 1px solid var(--brass);
+  background: rgba(214, 179, 106, .16);
+  color: var(--paper);
+  font-size: 12px;
+  letter-spacing: .18em;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.sud__go:hover { background: rgba(214, 179, 106, .3); }
+
+.sud__msg { margin: 0; min-height: 1.2em; font-size: 12px; letter-spacing: .06em; color: rgba(237, 228, 208, .6); }
+.sud__msg.is-ok { color: var(--brass-light); }
+.sud__msg.is-bad { color: #e08a6a; }
+
+/* ---------- 19. 敲门 ---------- */
+.knock {
+  position: absolute;
+  left: 50%;
+  bottom: 21%;
+  transform: translate(-50%, 10px);
+  max-width: 60vw;
+  padding: 10px 22px;
+  border: 1px solid rgba(214, 179, 106, .6);
+  border-radius: 50% / 42%;
+  background: rgba(18, 42, 34, .94);
+  color: var(--brass-light);
+  font-size: 13px;
+  letter-spacing: .18em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .4s ease, transform .4s cubic-bezier(.2, 1.3, .4, 1);
+  z-index: 5;
+}
+.knock.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 560px) {
+  .right__arch { width: 168px; }
+  .sud__board { width: min(88vw, 306px); }
+  .sud__num { width: 26px; height: 26px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .right__flip { transition: none; }
+  .pix { transition: none; }
+  .knock { transition: none; }
+}
+
+.sud__cell.is-mask {
+  background: rgba(214, 179, 106, .1);
+  box-shadow: inset 0 0 0 1px rgba(214, 179, 106, .22);
+}
+.sud__cell.is-mask.is-given { color: rgba(255, 246, 226, .92); }
