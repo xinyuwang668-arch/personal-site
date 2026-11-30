@@ -448,7 +448,8 @@
         cells[q].classList.add('is-given');
       }
     }
-    SUD.givens = data.givens;
+    var clues = data.givens.slice();   /* 题目自带的数字，单独留一份，后面会被玩家改写 */
+    SUD.givens = data.givens.slice();
     SUD.solution = data.solution;
     SUD.cells = cells;
     SUD.mask = doorMask();
@@ -466,13 +467,35 @@
 
     function typeDigit(v) {
       if (sel < 0 || SUD.solved) return;
-      if (SUD.givens[sel]) return;
+      if (clues[sel]) return;   /* 题目自带的数字不能改 */
       SUD.givens[sel] = v;
       cells[sel].textContent = v ? String(v) : '';
       cells[sel].classList.toggle('is-filled', !!v);
       check();
       kick();
     }
+
+    /* 键盘直接敲：1–9 填数，0/退格清空，方向键挪格子 */
+    function onKey(e) {
+      if (!overlay || overlay.dataset.stage !== 'room4') return;
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (SUD.solved || sel < 0) return;
+
+      if (/^[1-9]$/.test(e.key)) { e.preventDefault(); typeDigit(+e.key); return; }
+      if (e.key === '0' || e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault(); typeDigit(0); return;
+      }
+      var r = (sel / 9) | 0, c = sel % 9;
+      if (e.key === 'ArrowLeft' && c > 0) { e.preventDefault(); select(sel - 1); cells[sel].focus(); }
+      else if (e.key === 'ArrowRight' && c < 8) { e.preventDefault(); select(sel + 1); cells[sel].focus(); }
+      else if (e.key === 'ArrowUp' && r > 0) { e.preventDefault(); select(sel - 9); cells[sel].focus(); }
+      else if (e.key === 'ArrowDown' && r < 8) { e.preventDefault(); select(sel + 9); cells[sel].focus(); }
+    }
+
+    if (SUD.keyHandler) document.removeEventListener('keydown', SUD.keyHandler);
+    SUD.keyHandler = onKey;
+    document.addEventListener('keydown', onKey);
 
     function conflicts() {
       var bad = {};
@@ -608,6 +631,8 @@
       window.__DOOR_STATE = {
         solution: SUD.solution, mask: SUD.mask,
         get password() { return SUD.password; },
+        get board() { return SUD.givens.slice(); },
+        get picked() { return document.querySelectorAll('.sud__cell.is-sel').length; },
         knock: function (ms) { scheduleKnock(ms || 600, 1); },
         fill: function () {
           for (var i = 0; i < 81; i++) {
