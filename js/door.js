@@ -1,6 +1,6 @@
 /* 关于那块插画里的门：可以推倒，也可以走进去
    结构依赖 index.html 里的 .portrait__frame > svg > #doorSlab（拱门那一坨）
-   房间里有七个凹槽和十四块漂浮的字母，摆对了门才会开。 */
+   门里有两道谜题：第一间房摆出 ALPADER，第三扇门要倒着摆。 */
 (function () {
   'use strict';
 
@@ -102,12 +102,20 @@
     frame.classList.add('is-used');
   }
 
-  /* ---------- 房间里的字母 ---------- */
-  var WORD = 'ALPADER';
-  var HINTS = [
+  /* ---------- 纸牌谜题 ---------- */
+  var WORD1 = 'ALPADER';
+  var WORD2 = 'REDAPLA';          /* 倒过来的 ALPADER */
+
+  var HINTS1 = [
     '门背后刻着七个凹槽。字母在旁边飘着，点一下就落进槽里。',
     '字母有十四块，名字只有七个字母——先点飘着的，再点槽里的可以拿回来。',
     '这是这间屋子的名字。门牌上那块 SINCE 2026，就在它下面。'
+  ];
+
+  var HINTS2 = [
+    '这一边，时间是倒着走的。',
+    '把那个词从右往左填。',
+    '第一个格子里是 R。'
   ];
 
   function shuffle(a) {
@@ -118,7 +126,7 @@
     return a;
   }
 
-  function buildRoom(host) {
+  function buildRoom(host, cfg) {
     var wrap = document.createElement('div');
     wrap.className = 'room';
 
@@ -137,11 +145,11 @@
     var hint = document.createElement('p');
     hint.className = 'room__hint';
     hint.setAttribute('aria-live', 'polite');
-    hint.textContent = T(HINTS[0]);
-    hint.dataset.zh = HINTS[0];
+    hint.dataset.zh = cfg.hints[0];
+    hint.textContent = T(cfg.hints[0]);
 
     var slotEls = [];
-    for (var s = 0; s < WORD.length; s++) {
+    for (var s = 0; s < cfg.word.length; s++) {
       var slot = document.createElement('div');
       slot.className = 'room__slot';
       slot.dataset.index = String(s);
@@ -149,22 +157,22 @@
       slotEls.push(slot);
     }
 
-    /* 两套 ALPADER：十四块 */
-    var letters = shuffle((WORD + WORD).split(''));
-    letters.forEach(function (ch, i) {
+    /* 两套字母，十四块 */
+    var letters = shuffle((cfg.word + cfg.word).split(''));
+    letters.forEach(function (ch) {
       var tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'room__tile';
       tile.dataset.ch = ch;
       tile.textContent = ch;
-      tile.setAttribute('aria-label', '字母 ' + ch);
+      tile.setAttribute('aria-label', ch);
       /* 每块飘的幅度、周期、倾斜都不一样，像浮在空气里 */
       tile.style.setProperty('--dx', (Math.random() * 8 - 4).toFixed(1) + 'px');
       tile.style.setProperty('--dy', (-4 - Math.random() * 7).toFixed(1) + 'px');
       tile.style.setProperty('--r', (Math.random() * 8 - 4).toFixed(1) + 'deg');
       tile.style.setProperty('--dur', (2.6 + Math.random() * 2.4).toFixed(2) + 's');
       tile.style.setProperty('--delay', (-Math.random() * 3).toFixed(2) + 's');
-      tile.addEventListener('click', function () { placeTile(tile); });
+      tile.addEventListener('click', function () { placeTile(tile, state); });
       field.appendChild(tile);
     });
 
@@ -173,7 +181,10 @@
     wrap.appendChild(hint);
     host.appendChild(wrap);
 
-    var state = { tries: 0, open: false, slotEls: slotEls, field: field, hint: hint, wrap: wrap };
+    var state = {
+      tries: 0, open: false, slotEls: slotEls, field: field,
+      hint: hint, wrap: wrap, cfg: cfg, hintKey: cfg.hints[0]
+    };
 
     slotEls.forEach(function (slot) {
       slot.addEventListener('click', function () {
@@ -186,8 +197,7 @@
     return state;
   }
 
-  function placeTile(tile, state) {
-    var st = state || currentRoom;
+  function placeTile(tile, st) {
     if (!st || st.open) return;
     if (tile.parentElement !== st.field) return;      // 已经在槽里
     var slot = null;
@@ -217,32 +227,34 @@
     }).join('');
   }
 
+  function setHint(st, zh) {
+    st.hintKey = zh;
+    st.hint.dataset.zh = zh;
+    st.hint.textContent = T(zh);
+  }
+
   function checkRoom(st) {
     var filled = st.slotEls.every(function (s) { return !!s.firstChild; });
     if (!filled) {
       document.documentElement.dataset.room = 'filling';
       return;
     }
-    if (readWord(st) === WORD) {
+    if (readWord(st) === st.cfg.word) {
       st.open = true;
       st.wrap.classList.add('is-open');
-      st.hintKey = '门开了。灯亮了一点，桌子上那台机器终于编译完了一次。';
-      st.hint.textContent = T(st.hintKey);
-      st.hint.dataset.zh = st.hintKey;
+      setHint(st, st.cfg.success);
       document.documentElement.dataset.room = 'open';
       st.slotEls.forEach(function (s) {
         var t = s.querySelector('.room__tile');
         if (t) t.disabled = true;
       });
-      /* 纸牌合拢 → 视角拉近 → 第三扇门 */
+      /* 纸牌合拢 → 视角拉近 → 下一扇门 */
       setTimeout(function () { st.wrap.classList.add('is-closed'); }, 260);
-      setTimeout(function () { goThird(st); }, calm ? 380 : 700);
+      setTimeout(function () { advance(st, st.cfg.next, st.cfg.after); }, calm ? 380 : 700);
     } else {
       st.tries += 1;
       st.wrap.classList.add('is-wrong');
-      st.hintKey = HINTS[Math.min(st.tries, HINTS.length - 1)];
-      st.hint.textContent = T(st.hintKey);
-      st.hint.dataset.zh = st.hintKey;
+      setHint(st, st.cfg.hints[Math.min(st.tries, st.cfg.hints.length - 1)]);
       document.documentElement.dataset.room = 'wrong';
       setTimeout(function () {
         st.wrap.classList.remove('is-wrong');
@@ -262,6 +274,14 @@
     return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.76 };
   }
 
+  function mountRoom(host, cfg) {
+    var old = host.querySelector('.room');
+    if (old) old.parentNode.removeChild(old);
+    var st = buildRoom(host, cfg);
+    currentRoom = st;
+    return st;
+  }
+
   function buildOverlay() {
     var box = document.createElement('div');
     box.className = 'door-over';
@@ -278,8 +298,9 @@
             '<span data-zh="一张桌子，一盏灯，一台还在编译的机器。"></span><br>' +
             '<span data-zh="门背后有人用铅笔刻了七个凹槽。"></span>' +
           '</p>' +
+          '<div class="room__mount" data-mount="room1"></div>' +
         '</div>' +
-        '<div class="door-over__stage" data-stage="third" hidden>' +
+        '<div class="door-over__stage door-over__stage--arch" data-stage="third" hidden>' +
           '<svg class="third__arch" viewBox="0 0 400 640" aria-hidden="true">' +
             '<path class="third__outer" d="M48 616V232a152 152 0 0 1 304 0v384"/>' +
             '<path class="third__inner" d="M84 616V238a116 116 0 0 1 232 0v378"/>' +
@@ -293,13 +314,30 @@
             '<span data-zh="这一扇没有锁，也没有把手。"></span><br>' +
             '<span data-zh="它只认你已经知道的那个词。"></span>' +
           '</p>' +
+          '<div class="room__mount" data-mount="room3"></div>' +
+        '</div>' +
+        '<div class="door-over__stage" data-stage="fourth" hidden>' +
+          '<svg class="fourth__arch" viewBox="0 0 400 640" aria-hidden="true">' +
+            '<path class="fourth__ceiling" d="M16 22h368"/>' +
+            '<g class="fourth__flip">' +
+              '<path class="third__outer" d="M48 616V232a152 152 0 0 1 304 0v384"/>' +
+              '<path class="third__inner" d="M84 616V238a116 116 0 0 1 232 0v378"/>' +
+              '<circle class="third__eye" cx="200" cy="330" r="46"/>' +
+              '<path class="third__slit" d="M168 330h64"/>' +
+            '</g>' +
+          '</svg>' +
+          '<p class="door-over__kicker" data-zh="ROOM 04 · 倒着的那扇"></p>' +
+          '<p class="door-over__line" data-zh="这扇门不在这边。"></p>' +
+          '<p class="door-over__sub">' +
+            '<span data-zh="它挂在天花板上，门框朝下。"></span><br>' +
+            '<span data-zh="你还没找到站到它前面的办法。"></span>' +
+          '</p>' +
         '</div>' +
       '</div>';
     document.body.appendChild(box);
 
     var inner = box.querySelector('.door-over__inner');
-    var stageRoom = box.querySelector('[data-stage="room"]');
-    currentRoom = buildRoom(stageRoom);
+    mountRoom(box.querySelector('[data-mount="room1"]'), cfgRoom1());
 
     var back = document.createElement('button');
     back.className = 'door-over__back';
@@ -315,13 +353,39 @@
     return box;
   }
 
-  /* 合拢的七张牌 → 镜头推近 → 换场到第三扇门 */
-  function goThird(st) {
+  function cfgRoom1() {
+    return {
+      word: WORD1, hints: HINTS1,
+      success: '门开了。灯亮了一点，桌子上那台机器终于编译完了一次。',
+      next: 'third',
+      after: function () {
+        mountRoom(overlay.querySelector('[data-mount="room3"]'), cfgRoom3());
+      }
+    };
+  }
+
+  function cfgRoom3() {
+    return {
+      word: WORD2, hints: HINTS2,
+      success: '门开了。它在另一边倒挂着。',
+      next: 'fourth',
+      after: null
+    };
+  }
+
+  function showStage(name) {
+    overlay.querySelectorAll('.door-over__stage').forEach(function (s) {
+      s.hidden = s.dataset.stage !== name;
+    });
+    overlay.dataset.stage = name;
+    document.documentElement.dataset.room = name;
+  }
+
+  /* 合拢的牌 → 镜头推近 → 换场 */
+  function advance(st, name, after) {
     if (!overlay || !st) return;
     var inner = overlay.querySelector('.door-over__inner');
     var row = st.wrap.querySelector('.room__slots');
-    var stageRoom = overlay.querySelector('[data-stage="room"]');
-    var stageThird = overlay.querySelector('[data-stage="third"]');
 
     if (row && inner) {
       var a = row.getBoundingClientRect();
@@ -335,14 +399,12 @@
     var swap = function () {
       inner.style.transition = 'none';
       overlay.classList.remove('is-zooming');
-      stageRoom.hidden = true;
-      stageThird.hidden = false;
+      showStage(name);
+      if (after) after();
       /* 强制回流，再恢复过渡，否则新场景会继承上一帧的缩放 */
       void inner.offsetWidth;
       inner.style.transition = '';
       void inner.offsetWidth;
-      overlay.dataset.stage = 'third';
-      document.documentElement.dataset.room = 'third';
       var back = overlay.querySelector('.door-over__back');
       if (back) back.focus();
     };
@@ -353,15 +415,16 @@
   /* 再推门进来时，谜题要重新开始 */
   function resetOverlay() {
     if (!overlay) return;
-    var stageRoom = overlay.querySelector('[data-stage="room"]');
-    var stageThird = overlay.querySelector('[data-stage="third"]');
-    var old = stageRoom.querySelector('.room');
-    if (old) old.parentNode.removeChild(old);
-    stageThird.hidden = true;
-    stageRoom.hidden = false;
     overlay.classList.remove('is-zooming');
-    overlay.dataset.stage = 'room';
-    currentRoom = buildRoom(stageRoom);
+    ['room3', 'room1'].forEach(function (key) {
+      var host = overlay.querySelector('[data-mount="' + key + '"]');
+      if (host) {
+        var old = host.querySelector('.room');
+        if (old) old.parentNode.removeChild(old);
+      }
+    });
+    showStage('room');
+    mountRoom(overlay.querySelector('[data-mount="room1"]'), cfgRoom1());
     document.documentElement.dataset.room = 'idle';
   }
 
@@ -370,7 +433,7 @@
     markUsed();
     lastFocus = document.activeElement;
     if (!overlay) overlay = buildOverlay();
-    else if (overlay.dataset.stage === 'third') resetOverlay();
+    else if (overlay.dataset.stage !== 'room') resetOverlay();
     var c = doorCenter();
     overlay.style.setProperty('--ox', c.x + 'px');
     overlay.style.setProperty('--oy', c.y + 'px');

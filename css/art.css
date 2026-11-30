@@ -676,3 +676,59 @@
   .door-over__stage[data-stage="third"] { animation: none; }
   .room__slots { transition: none; }
 }
+
+/* ---------- 14. 第三扇门的镜像谜题 + 第四间（倒挂的门） ---------- */
+.door-over__stage[data-stage="third"] .third__arch {
+  width: 156px;
+  margin-bottom: 16px;
+}
+
+.room__mount { margin-top: 20px; }
+
+.door-over__stage[data-stage="third"] .room__mount { margin-top: 14px; }
+
+.room__mount .room { margin-top: 0; }
+
+/* 第四间：同一扇拱门，倒挂着 */
+.fourth__arch {
+  display: block;
+  width: 156px;
+  height: auto;
+  margin: 0 auto 26px;
+  color: var(--brass);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  opacity: .7;
+  filter: drop-shadow(0 0 16px rgba(214, 179, 106, .16));
+}
+
+.fourth__flip {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(180deg);
+}
+
+.fourth__ceiling { stroke-width: 1; opacity: .5; stroke-dasharray: 2 6; }
+
+.door-over__stage[data-stage="fourth"] {
+  animation: thirdIn .95s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@media (max-width: 560px) {
+  .door-over__stage[data-stage="third"] .third__arch,
+  .fourth__arch { width: 118px; margin-bottom: 14px; }
+  .room__mount { margin-top: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fourth__flip {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(180deg);
+}
+
+.fourth__ceiling { stroke-width: 1; opacity: .5; stroke-dasharray: 2 6; }
+
+.door-over__stage[data-stage="fourth"] { animation: none; }
+}
