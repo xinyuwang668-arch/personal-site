@@ -603,29 +603,38 @@
       wrap.appendChild(box);
       setTimeout(function () { input.focus(); }, 60);
 
-      /* 隐藏入口：连点门牌三下，直接给答案框 */
-      var tap = 0, tapT = 0;
-      head.addEventListener('click', function () {
-        var now = performance.now();
-        tap = (now - tapT < 800) ? tap + 1 : 1;
-        tapT = now;
-        if (tap >= 3) {
-          tap = 0;
-          SUD.solved = true;
-          stopKnock();
-          msg.dataset.zh = '……你早就知道了。';
-          msg.textContent = T('……你早就知道了。');
-          msg.className = 'sud__msg';
-          sfx('chime');
-          askPassword();
-        }
-      });
-
       SUD.password = expected;
       kick();
     }
 
     check();
+
+    /* 隐藏入口：连点门牌「ROOM 04 · 数独」三下，直接给密码框 */
+    var taps = 0, tapAt = 0;
+    function onTap(e) {
+      if (!overlay || overlay.dataset.stage !== 'room4' || SUD.solved) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (!t.closest('.door-over__kicker')) return;
+      var now = performance.now();
+      taps = (now - tapAt < 1200) ? taps + 1 : 1;
+      tapAt = now;
+      if (taps < 3) return;
+      taps = 0;
+      SUD.solved = true;
+      stopKnock();
+      sfx('chime');
+      askPassword();
+      var m = wrap.querySelector('.sud__msg');
+      if (m) {
+        m.dataset.zh = '……你早就知道了。';
+        m.textContent = T('……你早就知道了。');
+        m.className = 'sud__msg';
+      }
+    }
+    if (SUD.tapHandler) document.removeEventListener('click', SUD.tapHandler);
+    SUD.tapHandler = onTap;
+    document.addEventListener('click', onTap);
 
     if (location.search.indexOf('dev=1') > -1) {
       window.__DOOR_STATE = {
