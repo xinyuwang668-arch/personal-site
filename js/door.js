@@ -21,6 +21,21 @@
   var lastFocus = null;
   var used = false;
 
+  /* 四语言：源码里写中文，其余走 WXI18N */
+  function T(zh) {
+    return (window.WXI18N && window.WXI18N.t) ? window.WXI18N.t(zh) : zh;
+  }
+
+  function syncText(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-zh]').forEach(function (el) {
+      el.textContent = T(el.dataset.zh);
+    });
+    root.querySelectorAll('[data-zh-aria]').forEach(function (el) {
+      el.setAttribute('aria-label', T(el.dataset.zhAria));
+    });
+  }
+
   /* ---------- 角度动画 ---------- */
   function paint(a) {
     angle = a;
@@ -62,13 +77,13 @@
       toppled = true;
       tween(angle, angle < 0 ? -MAX : MAX, 540, easeOutBack, function () {
         frame.classList.add('is-toppled');
-        frame.setAttribute('aria-label', '门被推倒了，点一下把它扶起来');
+        frame.setAttribute('aria-label', T('门被推倒了，点一下把它扶起来'));
       });
     } else {
       tween(angle, 0, 420, easeOutCubic, function () {
         frame.classList.remove('is-toppled');
         toppled = false;
-        frame.setAttribute('aria-label', '拖动可以推倒这扇门，点一下走进去');
+        frame.setAttribute('aria-label', T('拖动可以推倒这扇门，点一下走进去'));
       });
     }
   }
@@ -77,7 +92,7 @@
     toppled = false;
     frame.classList.remove('is-toppled');
     tween(angle, 0, 480, easeOutCubic, function () {
-      frame.setAttribute('aria-label', '拖动可以推倒这扇门，点一下走进去');
+      frame.setAttribute('aria-label', T('拖动可以推倒这扇门，点一下走进去'));
     });
   }
 
@@ -110,17 +125,20 @@
     var slots = document.createElement('div');
     slots.className = 'room__slots';
     slots.setAttribute('role', 'group');
-    slots.setAttribute('aria-label', '七个凹槽');
+    slots.setAttribute('aria-label', T('七个凹槽'));
+    slots.dataset.zhAria = '七个凹槽';
 
     var field = document.createElement('div');
     field.className = 'room__field';
     field.setAttribute('role', 'group');
-    field.setAttribute('aria-label', '漂浮的字母');
+    field.setAttribute('aria-label', T('漂浮的字母'));
+    field.dataset.zhAria = '漂浮的字母';
 
     var hint = document.createElement('p');
     hint.className = 'room__hint';
     hint.setAttribute('aria-live', 'polite');
-    hint.textContent = HINTS[0];
+    hint.textContent = T(HINTS[0]);
+    hint.dataset.zh = HINTS[0];
 
     var slotEls = [];
     for (var s = 0; s < WORD.length; s++) {
@@ -208,7 +226,9 @@
     if (readWord(st) === WORD) {
       st.open = true;
       st.wrap.classList.add('is-open');
-      st.hint.textContent = '门开了。灯亮了一点，桌子上那台机器终于编译完了一次。';
+      st.hintKey = '门开了。灯亮了一点，桌子上那台机器终于编译完了一次。';
+      st.hint.textContent = T(st.hintKey);
+      st.hint.dataset.zh = st.hintKey;
       document.documentElement.dataset.room = 'open';
       st.slotEls.forEach(function (s) {
         var t = s.querySelector('.room__tile');
@@ -220,7 +240,9 @@
     } else {
       st.tries += 1;
       st.wrap.classList.add('is-wrong');
-      st.hint.textContent = HINTS[Math.min(st.tries, HINTS.length - 1)];
+      st.hintKey = HINTS[Math.min(st.tries, HINTS.length - 1)];
+      st.hint.textContent = T(st.hintKey);
+      st.hint.dataset.zh = st.hintKey;
       document.documentElement.dataset.room = 'wrong';
       setTimeout(function () {
         st.wrap.classList.remove('is-wrong');
@@ -245,14 +267,17 @@
     box.className = 'door-over';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-label', '门里');
+    box.setAttribute('aria-label', T('门里'));
+    box.dataset.zhAria = '门里';
     box.innerHTML =
       '<div class="door-over__inner">' +
         '<div class="door-over__stage" data-stage="room">' +
-          '<p class="door-over__kicker">ROOM 01 · 里面</p>' +
-          '<p class="door-over__line">里面只有一间很小的房间。</p>' +
-          '<p class="door-over__sub">一张桌子，一盏灯，一台还在编译的机器。<br>' +
-            '门背后有人用铅笔刻了七个凹槽。</p>' +
+          '<p class="door-over__kicker" data-zh="ROOM 01 · 里面"></p>' +
+          '<p class="door-over__line" data-zh="里面只有一间很小的房间。"></p>' +
+          '<p class="door-over__sub">' +
+            '<span data-zh="一张桌子，一盏灯，一台还在编译的机器。"></span><br>' +
+            '<span data-zh="门背后有人用铅笔刻了七个凹槽。"></span>' +
+          '</p>' +
         '</div>' +
         '<div class="door-over__stage" data-stage="third" hidden>' +
           '<svg class="third__arch" viewBox="0 0 400 640" aria-hidden="true">' +
@@ -262,10 +287,12 @@
             '<path class="third__slit" d="M168 330h64"/>' +
             '<path class="third__floor" d="M20 616h360"/>' +
           '</svg>' +
-          '<p class="door-over__kicker">ROOM 03 · 第三扇门</p>' +
-          '<p class="door-over__line">门后面还有门。</p>' +
-          '<p class="door-over__sub">这一扇没有锁，也没有把手。<br>' +
-            '它只认你已经知道的那个词。</p>' +
+          '<p class="door-over__kicker" data-zh="ROOM 03 · 第三扇门"></p>' +
+          '<p class="door-over__line" data-zh="门后面还有门。"></p>' +
+          '<p class="door-over__sub">' +
+            '<span data-zh="这一扇没有锁，也没有把手。"></span><br>' +
+            '<span data-zh="它只认你已经知道的那个词。"></span>' +
+          '</p>' +
         '</div>' +
       '</div>';
     document.body.appendChild(box);
@@ -277,11 +304,13 @@
     var back = document.createElement('button');
     back.className = 'door-over__back';
     back.type = 'button';
-    back.textContent = '退回去';
+    back.dataset.zh = '退回去';
+    back.textContent = T('退回去');
     back.addEventListener('click', closeDoor);
     inner.appendChild(back);
 
     box.dataset.stage = 'room';
+    syncText(box);
     box.addEventListener('click', function (e) { if (e.target === box) closeDoor(); });
     return box;
   }
@@ -367,6 +396,15 @@
     else overlay.addEventListener('transitionend', done, { once: true });
   }
 
+  document.addEventListener('languagechange', function () {
+    if (overlay) syncText(overlay);
+    if (currentRoom && currentRoom.hint && currentRoom.hintKey) {
+      currentRoom.hint.textContent = T(currentRoom.hintKey);
+    }
+    frame.setAttribute('aria-label',
+      T(toppled ? '门被推倒了，点一下把它扶起来' : '拖动可以推倒这扇门，点一下走进去'));
+  });
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && overlay && overlay.classList.contains('is-open')) closeDoor();
   });
@@ -374,7 +412,7 @@
   /* ---------- 指针 ---------- */
   frame.setAttribute('tabindex', '0');
   frame.setAttribute('role', 'button');
-  frame.setAttribute('aria-label', '拖动可以推倒这扇门，点一下走进去');
+  frame.setAttribute('aria-label', T('拖动可以推倒这扇门，点一下走进去'));
 
   frame.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;

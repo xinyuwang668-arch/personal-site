@@ -457,6 +457,7 @@
 }
 
 .door-over__line {
+  text-wrap: balance;
   font-family: var(--font-serif);
   font-size: clamp(24px, 3.2vw, 38px);
   line-height: 1.5;
@@ -464,6 +465,7 @@
 }
 
 .door-over__sub {
+  text-wrap: pretty;
   margin-top: 22px;
   font-family: var(--font-serif);
   font-size: 15px;
