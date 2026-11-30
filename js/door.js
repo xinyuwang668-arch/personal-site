@@ -893,16 +893,20 @@
     }, ms);
   }
 
+  var KNOCKS = ['咚、咚、咚。', '咚——咚。', '咚咚，咚。'];
+
   function knockOnce(round) {
     if (!knockStage) return;
     sfx('knock');
+    var line = KNOCKS[(round - 1) % KNOCKS.length];
     if (!knockBubble) {
       knockBubble = el('div', 'knock');
       knockBubble.setAttribute('role', 'status');
-      knockBubble.dataset.zh = '咚、咚、咚。';
-      knockBubble.textContent = T('咚、咚、咚。');
-      knockStage.appendChild(knockBubble);
+      var sud = knockStage.querySelector('.sud') || knockStage;
+      sud.appendChild(knockBubble);
     }
+    knockBubble.dataset.zh = line;
+    knockBubble.textContent = T(line);
     knockBubble.classList.remove('is-on');
     void knockBubble.offsetWidth;
     knockBubble.classList.add('is-on');
@@ -1072,7 +1076,7 @@
     if (room1State && room1State.hint && room1State.hintKey) {
       room1State.hint.textContent = T(room1State.hintKey);
     }
-    if (knockBubble) knockBubble.textContent = T('咚、咚、咚。');
+    if (knockBubble) knockBubble.textContent = T(knockBubble.dataset.zh || KNOCKS[0]);
     frame.setAttribute('aria-label',
       T(toppled ? '门被推倒了，点一下把它扶起来' : '拖动可以推倒这扇门，点一下走进去'));
   });

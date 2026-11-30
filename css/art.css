@@ -970,24 +970,47 @@
 .sud__msg.is-bad { color: #e08a6a; }
 
 /* ---------- 19. 敲门 ---------- */
+.sud { position: relative; }
+
 .knock {
   position: absolute;
-  left: 50%;
-  bottom: 21%;
-  transform: translate(-50%, 10px);
-  max-width: 60vw;
-  padding: 10px 22px;
-  border: 1px solid rgba(214, 179, 106, .6);
-  border-radius: 50% / 42%;
-  background: rgba(18, 42, 34, .94);
+  left: -84px;
+  top: -60px;
+  padding: 9px 20px;
+  border: 1px solid rgba(214, 179, 106, .55);
+  border-radius: 50% / 46%;
+  background: rgba(16, 38, 31, .95);
   color: var(--brass-light);
-  font-size: 13px;
-  letter-spacing: .18em;
+  font-size: 12.5px;
+  letter-spacing: .16em;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .4s ease, transform .4s cubic-bezier(.2, 1.3, .4, 1);
-  z-index: 5;
+  transform: translateY(6px) scale(.94);
+  transition: opacity .38s ease, transform .42s cubic-bezier(.2, 1.3, .4, 1);
+  z-index: 6;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35));
+}
+.knock::before {
+  content: '';
+  position: absolute;
+  right: 18px;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid rgba(214, 179, 106, .55);
+  border-bottom: 1px solid rgba(214, 179, 106, .55);
+  background: rgba(16, 38, 31, .95);
+  transform: rotate(45deg);
+}
+@media (max-width: 620px) {
+  .knock { left: 50%; top: -104px; transform: translate(-50%, 6px) scale(.94); font-size: 11.5px; padding: 8px 16px; }
+  .knock.is-on { transform: translate(-50%, 0) scale(1); }
+  .knock::before { left: 50%; margin-left: -5px; }
+}
+.knock.is-on {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 .knock.is-on { opacity: 1; transform: translate(-50%, 0); }
 
