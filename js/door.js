@@ -22,6 +22,12 @@
   var used = false;
 
   /* 四语言：源码里写中文，其余走 WXI18N */
+  function sfx(name, arg) {
+    if (window.WXISOUND && window.WXISOUND.sfx && window.WXISOUND.sfx[name]) {
+      window.WXISOUND.sfx[name](arg);
+    }
+  }
+
   function T(zh) {
     return (window.WXI18N && window.WXI18N.t) ? window.WXI18N.t(zh) : zh;
   }
@@ -243,6 +249,7 @@
       st.open = true;
       st.wrap.classList.add('is-open');
       setHint(st, st.cfg.success);
+      sfx('chime');
       document.documentElement.dataset.room = 'open';
       st.slotEls.forEach(function (s) {
         var t = s.querySelector('.room__tile');
@@ -439,6 +446,7 @@
     overlay.style.setProperty('--oy', c.y + 'px');
     overlay.hidden = false;
     document.documentElement.classList.add('door-open');
+    sfx('whoosh', true);
     requestAnimationFrame(function () {
       overlay.classList.add('is-open');
       var back = overlay.querySelector('.door-over__back');
@@ -448,6 +456,7 @@
 
   function closeDoor() {
     if (!overlay) return;
+    sfx('whoosh', false);
     overlay.classList.remove('is-open');
     document.documentElement.classList.remove('door-open');
     var done = function () {

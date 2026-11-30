@@ -732,3 +732,33 @@
 
 .door-over__stage[data-stage="fourth"] { animation: none; }
 }
+
+/* ---------- 15. 声音开关 ---------- */
+.wxi-sound-btn {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(176, 132, 66, .45);
+  background: rgba(237, 228, 208, .92);
+  color: var(--brass);
+  font: 400 13px/1 'Cormorant Garamond', Georgia, serif;
+  cursor: pointer;
+  opacity: .55;
+  transition: opacity .24s var(--ease), transform .24s var(--ease), border-color .24s var(--ease);
+}
+.wxi-sound-btn:hover { opacity: 1; transform: translateY(-1px); border-color: var(--brass); }
+.wxi-sound-btn:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 3px; opacity: 1; }
+.wxi-sound-btn.is-off { color: var(--ink-faint); border-color: rgba(33, 36, 31, .22); }
+
+@media (max-width: 560px) {
+  .wxi-sound-btn { left: 12px; bottom: 12px; width: 26px; height: 26px; font-size: 11px; }
+}
+
+@media print { .wxi-sound-btn { display: none; } }
